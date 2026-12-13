@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Kick &amp; Dodge Dojo — Android 13 &amp; Below Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .app-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 8px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; line-height: 1.1; color: #ffffff; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      font-family: inherit;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.96); }
+    .btn-active { background: #4f46e5; border-color: #818cf8; color: #ffffff; }
+    .btn-wide-on { background: #059669; border-color: #6ee7b7; color: #ffffff; }
+    .btn-amber { background: #f59e0b; border-color: #fde68a; color: #0f172a; }
+    .btn-green { background: #10b981; border-color: #6ee7b7; color: #ffffff; }
+    .btn-rose { background: #e11d48; border-color: #fda4af; color: #ffffff; }
+    .btn-sky { background: #0284c7; border-color: #7dd3fc; color: #ffffff; }
+    .hidden { display: none !important; }
+
+    /* Arena */
+    #arenaWrapper {
+      position: relative;
+      width: 100%;
+      height: 60vh;
+      min-height: 310px;
+      max-height: 560px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0b1120;
+      border: 2px solid #334155;
+    }
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD */
+    #hudOverlay {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 6px;
+      z-index: 10;
+    }
+    .hud-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 5px 10px;
+    }
+    .hud-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; font-weight: 700; }
+    .hud-val { font-size: 20px; font-weight: 800; line-height: 1.1; color: #ffffff; }
+    .hud-score { color: #fde047; }
+    .combo-chip {
+      display: inline-block;
+      background: #f59e0b;
+      color: #0f172a;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    /* Overlays (zero backdrop-filter for fast Android 11-13 GPU performance) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.90);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 20;
+      overflow-y: auto;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 18px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .card h2 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .card p { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.35; }
+    .pill-row { display: grid; gap: 6px; margin-bottom: 8px; }
+    .cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .cols-6 { grid-template-columns: repeat(6, 1fr); }
+    .pill {
+      padding: 7px 4px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .pill.active-mode { background: #ea580c; border-color: #fde68a; color: #ffffff; }
+    .pill.active-lvl { background: #9333ea; border-color: #f5d0fe; color: #ffffff; }
+    .pill.boss-pill { border-color: #f43f5e; background: #4c0519; color: #fecdd3; }
+    .pill.boss-pill.active-lvl { background: #e11d48; border-color: #fde047; color: #ffffff; }
+    .cta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .cta-row button { flex: 1; min-width: 140px; padding: 11px 12px; font-size: 14px; border-radius: 12px; }
+
+    .diag-box {
+      background: rgba(159, 18, 57, 0.35);
+      border: 1px solid #fb7185;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 11px;
+      color: #ffe4e6;
+      margin-bottom: 8px;
+    }
+    .diag-code {
+      font-family: monospace;
+      font-size: 10px;
+      color: #fde68a;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 4px 6px;
+      border-radius: 6px;
+      margin: 4px 0 6px;
+      word-break: break-all;
+    }
+
+    #arenaToast {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 30;
+      pointer-events: none;
+      max-width: 92%;
+      text-align: center;
+    }
+
+    /* Bottom Telemetry & Controls */
+    .bottom-bar {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #64748b; display: inline-block; }
+    .dot-ok { background: #10b981; }
+    .dot-wait { background: #f59e0b; }
+    .dot-demo { background: #38bdf8; }
+    .meter {
+      width: 72px;
+      height: 8px;
+      border-radius: 999px;
+      background: #0f172a;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); }
+    .stance-tag {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #7dd3fc;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+    }
+    .controls button { padding: 7px 9px; font-size: 12px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .stat-tile {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 7px 4px;
+    }
+    .stat-tile .lbl { font-size: 10px; color: #94a3b8; }
+    .stat-tile .num { font-size: 18px; font-weight: 800; }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 13px;
+      text-align: left;
+      gap: 10px;
+    }
+    .setting-row input[type="range"] { width: 130px; }
+    .setting-row select {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      max-width: 170px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🥋</div>
+        <div>
+          <div class="brand-title">Kick &amp; Dodge Dojo</div>
+          <div class="brand-sub">Android 13 &amp; Below Lite • Offline-Ready</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnToggleInput" type="button">📷 Camera</button>
+        <button id="btnFlipCam" type="button" title="Switch Front or Back Camera">🔄 Flip</button>
+        <button id="btnToggleWide" type="button" title="Small Space Wide View">🔍 Wide</button>
+        <button id="btnToggleGlow" type="button" class="btn-active">✨ Glow</button>
+        <button id="btnToggleSound" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="btnPause" type="button" class="btn-amber hidden">⏸ Pause</button>
+        <button id="btnSettings" type="button" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Live Offscreen Video Element (drawn directly onto canvas for Android 10-13 GPU stability) -->
+    <video id="webcamVideo" playsinline webkit-playsinline autoplay muted
+      style="position:fixed;top:0;left:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1;"></video>
+
+    <!-- Game Arena -->
+    <div id="arenaWrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Live HUD -->
+      <div id="hudOverlay" class="hidden">
+        <div class="hud-box">
+          <div id="hudHearts" style="font-size:16px;">❤️❤️❤️❤️</div>
+          <div id="hudModeBadge" class="hud-label" style="color:#fde047;">LV 1 • MIX</div>
+        </div>
+        <div class="hud-box" style="text-align:center;">
+          <div class="hud-label">Time</div>
+          <div id="hudTimer" class="hud-val">60</div>
+        </div>
+        <div class="hud-box" style="text-align:right;">
+          <div class="hud-label">Score</div>
+          <div class="hud-val hud-score"><span id="hudCombo" class="combo-chip hidden">x2</span><span id="hudScore">0</span></div>
+        </div>
+      </div>
+
+      <div id="arenaToast" class="hidden"></div>
+
+      <!-- START MENU -->
+      <div id="startOverlay" class="overlay">
+        <div class="card">
+          <div style="font-size:11px;font-weight:700;color:#fde68a;margin-bottom:4px;">
+            ⭐ BEST SCORE: <span id="menuBestScore">0</span> • <span id="menuBestBelt">White Belt</span>
+          </div>
+          <h2>Ready to Train, Ninja?</h2>
+          <p>Built fast &amp; lightweight for Android 13 and below! Kick silly blobs, duck dragons, jump dinos, trace snakes, and beat the Level 6 Shadow Ninja Boss.</p>
+
+          <!-- Mode Pills -->
+          <div class="pill-row cols-3">
+            <button type="button" data-mode="kick" class="pill mode-pill">🦵 Kick Only</button>
+            <button type="button" data-mode="dodge" class="pill mode-pill">💨 Dodge Only</button>
+            <button type="button" data-mode="mix" class="pill mode-pill active-mode">⚡ Ninja Mix</button>
+          </div>
+
+          <!-- 6-Level Belt Path -->
+          <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;">6-Level Dojo Path</div>
+          <div class="pill-row cols-6">
+            <button type="button" data-level="1" class="pill level-pill active-lvl">Lv 1<br/>Yellow</button>
+            <button type="button" data-level="2" class="pill level-pill">Lv 2<br/>Orange</button>
+            <button type="button" data-level="3" class="pill level-pill">Lv 3<br/>🐍 Grn</button>
+            <button type="button" data-level="4" class="pill level-pill">Lv 4<br/>🥊 Blue</button>
+            <button type="button" data-level="5" class="pill level-pill">Lv 5<br/>🥋 Blk</button>
+            <button type="button" data-level="6" class="pill level-pill boss-pill">Lv 6<br/>🥷 Boss</button>
+          </div>
+          <div id="levelDescText" style="font-size:11px;color:#fde68a;font-weight:600;margin-bottom:8px;">
+            Lv 1 • Yellow Belt: Silly Blobs + Dragons &amp; Dinos!
+          </div>
+
+          <!-- Camera Diagnostic Box (hidden unless camera fails) -->
+          <div id="cameraHelpBox" class="diag-box hidden">
+            <div id="cameraHelpTitle" style="font-weight:800;margin-bottom:2px;">Camera did not start</div>
+            <div id="cameraHelpDesc">Check Android Chrome Camera permission or tap Practice Mode to play with taps &amp; swipes.</div>
+            <div id="cameraDebugLine" class="diag-code"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btnRetryCamera" type="button" class="btn-rose" style="padding:5px 8px;font-size:11px;">🔄 Retry Camera</button>
+              <button id="btnTryBackCam" type="button" class="btn-sky" style="padding:5px 8px;font-size:11px;">📷 Try Back Camera</button>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <button id="btnStartCamera" type="button" class="btn-green">📷 Play with Camera</button>
+            <button id="btnStartDemo" type="button">🎮 Practice (Touch &amp; Swipes)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CALIBRATION -->
+      <div id="calibrationOverlay" class="overlay hidden">
+        <div class="card" style="max-width:360px;">
+          <div style="font-size:36px;">🧍</div>
+          <h2>Step Back &amp; Get Ready!</h2>
+          <p>Stand in the center so the camera sees you clearly.</p>
+          <div id="calibCountdown" style="font-size:52px;font-weight:800;color:#34d399;">3</div>
+        </div>
+      </div>
+
+      <!-- PAUSE -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="card" style="max-width:320px;">
+          <h2>⏸️ Game Paused</h2>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+            <button id="btnResume" type="button" class="btn-green" style="padding:10px;">▶ Resume</button>
+            <button id="btnRestart" type="button" class="btn-amber" style="padding:10px;">🔄 Restart Round</button>
+            <button id="btnMenuFromPause" type="button" style="padding:10px;">🏠 Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div id="resultOverlay" class="overlay hidden">
+        <div class="card" style="max-width:420px;">
+          <div id="resultEmoji" style="font-size:44px;">🏆</div>
+          <h2 id="resultTitle">Level Complete!</h2>
+          <p id="resultSubtitle">Awesome Ninja reflexes!</p>
+
+          <div style="background:#0f172a;border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:700;">Belt: <span id="resultBeltName" style="color:#fde047;">Yellow Belt</span></span>
+            <span id="resultBeltChip" style="width:36px;height:14px;border-radius:999px;background:#facc15;border:2px solid #fff;display:inline-block;"></span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-tile"><div class="lbl">Score</div><div id="statScore" class="num" style="color:#fde047;">0</div></div>
+            <div class="stat-tile"><div class="lbl">Kicks</div><div id="statKicks" class="num" style="color:#38bdf8;">0</div></div>
+            <div class="stat-tile"><div class="lbl">Punches</div><div id="statPunches" class="num" style="color:#fb7185;">0</div></div>
+            <div class="stat-tile"><div class="lbl">Dodges</div><div id="statDodges" class="num" style="color:#34d399;">0</div></div>
+          </div>
+
+          <div class="cta-row">
+            <button id="btnNextLevel" type="button" class="btn-green hidden">⚡ Next Level ➡️</button>
+            <button id="btnPlayAgain" type="button" class="btn-amber">🔄 Play Again</button>
+            <button id="btnBackMenu" type="button" style="flex:0 0 auto;min-width:84px;">🏠 Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="settingsModal" class="overlay hidden">
+        <div class="card" style="max-width:360px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 style="font-size:18px;margin:0;">⚙️ Dojo Settings</h2>
+            <button id="btnCloseSettings" type="button">✕</button>
+          </div>
+          <div class="setting-row">
+            <span>Sensitivity (<strong id="sensitivityValue">Med</strong>)</span>
+            <input id="sensitivitySlider" type="range" min="1" max="3" step="1" value="2" />
+          </div>
+          <div class="setting-row">
+            <span>Round (<strong id="roundDurationValue">60s</strong>)</span>
+            <input id="roundDurationSlider" type="range" min="30" max="90" step="15" value="60" />
+          </div>
+          <div class="setting-row">
+            <span>Small Space / Wide View</span>
+            <input id="smallSpaceToggle" type="checkbox" style="width:20px;height:20px;" />
+          </div>
+          <div class="setting-row">
+            <span>Camera Lens</span>
+            <select id="cameraSelect"><option value="">Auto</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls & Telemetry -->
+    <section class="bottom-bar">
+      <div class="telemetry">
+        <span id="trackerDot" class="dot"></span>
+        <span id="trackerStatus">Ready</span>
+        <div class="meter"><div id="motionMeterBar" class="meter-fill"></div></div>
+        <span id="stanceBadge" class="stance-tag">CENTER</span>
+      </div>
+      <div class="controls">
+        <button id="ctrlLeft" type="button">⬅️ Left</button>
+        <button id="ctrlDuck" type="button">⬇️ Duck</button>
+        <button id="ctrlRight" type="button">Right ➡️</button>
+        <button id="ctrlKickLeft" type="button" class="btn-amber">🦵 Kick L</button>
+        <button id="ctrlKickRight" type="button" class="btn-amber">Kick R 🦵</button>
+        <button id="ctrlPunchLeft" type="button" class="btn-rose">🥊 Punch L</button>
+        <button id="ctrlPunchRight" type="button" class="btn-rose">Punch R 🥊</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Safe Rounded Rect Helper (Android 9-13 compatible, no ctx.roundRect needed) ----------
+      function drawRoundRect(c, x, y, w, h, r) {
+        var radius = Math.min(r || 8, Math.abs(w) / 2, Math.abs(h) / 2);
+        c.beginPath();
+        c.moveTo(x + radius, y);
+        c.arcTo(x + w, y, x + w, y + h, radius);
+        c.arcTo(x + w, y + h, x, y + h, radius);
+        c.arcTo(x, y + h, x, y, radius);
+        c.arcTo(x, y, x + w, y, radius);
+        c.closePath();
+      }
+
+      // ---------- Legacy getUserMedia Polyfill for older Android WebViews ----------
+      function requestUserMediaLegacy(constraints) {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          return navigator.mediaDevices.getUserMedia(constraints);
+        }
+        var legacy = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+        if (legacy) {
+          return new Promise(function (resolve, reject) {
+            legacy.call(navigator, constraints, resolve, reject);
+          });
+        }
+        return Promise.reject({ name: 'NotSupportedError', message: 'No camera API' });
+      }
+
+      // ---------- DOM Refs ----------
+      var canvas = document.getElementById('gameCanvas');
+      var ctx = canvas.getContext('2d');
+      var arenaWrapper = document.getElementById('arenaWrapper');
+      var video = document.getElementById('webcamVideo');
+
+      var hudOverlay = document.getElementById('hudOverlay');
+      var hudHearts = document.getElementById('hudHearts');
+      var hudTimer = document.getElementById('hudTimer');
+      var hudScore = document.getElementById('hudScore');
+      var hudCombo = document.getElementById('hudCombo');
+      var hudModeBadge = document.getElementById('hudModeBadge');
+      var arenaToast = document.getElementById('arenaToast');
+
+      var startOverlay = document.getElementById('startOverlay');
+      var calibrationOverlay = document.getElementById('calibrationOverlay');
+      var calibCountdown = document.getElementById('calibCountdown');
+      var pauseOverlay = document.getElementById('pauseOverlay');
+      var resultOverlay = document.getElementById('resultOverlay');
+      var settingsModal = document.getElementById('settingsModal');
+
+      var menuBestScore = document.getElementById('menuBestScore');
+      var menuBestBelt = document.getElementById('menuBestBelt');
+      var levelDescText = document.getElementById('levelDescText');
+
+      var cameraHelpBox = document.getElementById('cameraHelpBox');
+      var cameraHelpTitle = document.getElementById('cameraHelpTitle');
+      var cameraHelpDesc = document.getElementById('cameraHelpDesc');
+      var cameraDebugLine = document.getElementById('cameraDebugLine');
+
+      var btnToggleInput = document.getElementById('btnToggleInput');
+      var btnFlipCam = document.getElementById('btnFlipCam');
+      var btnToggleWide = document.getElementById('btnToggleWide');
+      var btnToggleGlow = document.getElementById('btnToggleGlow');
+      var btnToggleSound = document.getElementById('btnToggleSound');
+      var btnPause = document.getElementById('btnPause');
+      var btnSettings = document.getElementById('btnSettings');
+      var btnCloseSettings = document.getElementById('btnCloseSettings');
+
+      var sensitivitySlider = document.getElementById('sensitivitySlider');
+      var sensitivityValue = document.getElementById('sensitivityValue');
+      var roundDurationSlider = document.getElementById('roundDurationSlider');
+      var roundDurationValue = document.getElementById('roundDurationValue');
+      var smallSpaceToggle = document.getElementById('smallSpaceToggle');
+      var cameraSelect = document.getElementById('cameraSelect');
+
+      var trackerDot = document.getElementById('trackerDot');
+      var trackerStatus = document.getElementById('trackerStatus');
+      var motionMeterBar = document.getElementById('motionMeterBar');
+      var stanceBadge = document.getElementById('stanceBadge');
+
+      var resultEmoji = document.getElementById('resultEmoji');
+      var resultTitle = document.getElementById('resultTitle');
+      var resultSubtitle = document.getElementById('resultSubtitle');
+      var resultBeltName = document.getElementById('resultBeltName');
+      var resultBeltChip = document.getElementById('resultBeltChip');
+      var statScore = document.getElementById('statScore');
+      var statKicks = document.getElementById('statKicks');
+      var statPunches = document.getElementById('statPunches');
+      var statDodges = document.getElementById('statDodges');
+      var btnNextLevel = document.getElementById('btnNextLevel');
+
+      // ---------- Web Audio FX ----------
+      var SoundFX = {
+        ctx: null,
+        muted: false,
+        ensure: function () {
+          if (!this.ctx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            try { this.ctx.resume(); } catch (e) {}
+          }
+        },
+        tone: function (f1, f2, dur, type, vol) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          var now = this.ctx.currentTime;
+          var osc = this.ctx.createOscillator();
+          var g = this.ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(f1, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), now + dur);
+          g.gain.setValueAtTime(vol || 0.2, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        },
+        kick: function (c) { var b = Math.min(c * 30, 240); this.tone(180 + b, 600 + b, 0.13, 'triangle', 0.22); },
+        punch: function (c) { var b = Math.min(c * 35, 260); this.tone(330 + b, 840 + b, 0.11, 'square', 0.16); },
+        dodge: function () { this.tone(440, 740, 0.12, 'sine', 0.18); },
+        ouch: function () { this.tone(220, 95, 0.2, 'sawtooth', 0.15); },
+        roar: function () { this.tone(150, 65, 0.25, 'sawtooth', 0.11); },
+        snake: function (n) { this.tone(420 + n * 70, 500 + n * 75, 0.09, 'sine', 0.16); },
+        bossHit: function () { this.tone(240, 760, 0.14, 'sawtooth', 0.2); },
+        victory: function () {
+          var self = this;
+          [523, 659, 784, 1046].forEach(function (n, i) {
+            setTimeout(function () { self.tone(n, n * 1.04, 0.2, 'triangle', 0.2); }, i * 100);
+          });
+        }
+      };
+
+      // ---------- 6-Level Config ----------
+      var LEVELS = {
+        1: { num: 1, belt: 'Yellow Belt', color: '#facc15', speed: 1.0, projectiles: false, snakes: false, punchKick: false, boss: false, desc: 'Lv 1 • Yellow Belt: Silly Blobs + Dragons & Dinos!' },
+        2: { num: 2, belt: 'Orange Belt', color: '#fb923c', speed: 1.18, projectiles: true, snakes: false, punchKick: false, boss: false, desc: 'Lv 2 • Orange Belt: Faster! Dodge Flying Meteors & Pineapples!' },
+        3: { num: 3, belt: 'Green Belt', color: '#22c55e', speed: 1.32, projectiles: true, snakes: true, punchKick: false, boss: false, desc: 'Lv 3 • Green Belt: Trace Funny Snake Circles & Triangles!' },
+        4: { num: 4, belt: 'Blue Belt', color: '#3b82f6', speed: 1.46, projectiles: true, snakes: true, punchKick: true, boss: false, desc: 'Lv 4 • Blue Belt: Hand Punch vs Leg Kick + Snakes + Objects!' },
+        5: { num: 5, belt: 'Black Belt Master', color: '#1e293b', speed: 1.65, projectiles: true, snakes: true, punchKick: true, boss: false, desc: 'Lv 5 • 🥋 BLACK BELT: Turbo Speed! All Challenges!' },
+        6: { num: 6, belt: 'Dojo Legend', color: '#e11d48', speed: 1.5, projectiles: true, snakes: false, punchKick: true, boss: true, desc: 'Lv 6 • 🥷 NINJA BOSS: Hit glowing weak spots & dodge attacks!' }
+      };
+
+      function loadBest() {
+        try { return parseInt(localStorage.getItem('kdd_a13_best') || '0', 10) || 0; } catch (e) { return 0; }
+      }
+      function saveBest(s) {
+        try { if (s > loadBest()) { localStorage.setItem('kdd_a13_best', String(s)); return true; } } catch (e) {}
+        return false;
+      }
+
+      // ---------- State ----------
+      var state = {
+        phase: 'menu',
+        mode: 'mix',
+        level: 1,
+        inputMode: 'camera',
+        facingMode: 'user',
+        cameraReady: false,
+        cameraStream: null,
+        showGlow: true,
+        smallSpace: false,
+        sensitivity: 2,
+        roundDuration: 60,
+
+        timeLeft: 60,
+        score: 0,
+        hearts: 4,
+        maxHearts: 4,
+        combo: 0,
+        kicksLanded: 0,
+        punchesLanded: 0,
+        dodgesCleared: 0,
+        spawnTimer: 0.7,
+        shake: 0,
+        toastTimer: 0,
+
+        targets: [],
+        obstacles: [],
+        snakes: [],
+        projectiles: [],
+        boss: null,
+        particles: [],
+        popups: [],
+
+        avatar: { lane: 0, x: 0.5, targetX: 0.5, ducking: false, duckTimer: 0, kickSide: 0, kickTimer: 0, punchSide: 0, punchTimer: 0 },
+
+        tracking: {
+          energy: 0,
+          upperPres: 0,
+          lowerPres: 0,
+          leftPres: 0,
+          rightPres: 0,
+          luMot: 0,
+          llMot: 0,
+          ruMot: 0,
+          rlMot: 0,
+          centerX: 0.5,
+          peakX: 0.5,
+          peakY: 0.5,
+          peakVal: 0,
+          avgBright: 128,
+          isDucking: false,
+          stance: 'CENTER',
+          gW: 20,
+          gH: 15,
+          mGrid: new Float32Array(20 * 15)
+        }
+      };
+
+      // ---------- Lightweight Offscreen Motion Processor (128x96 for fast Android 11-13) ----------
+      var PW = 128, PH = 96;
+      var procCanvas = document.createElement('canvas');
+      procCanvas.width = PW;
+      procCanvas.height = PH;
+      var procCtx = procCanvas.getContext('2d');
+      var prevLuma = null;
+      var bgLuma = null;
+      var viewW = 640, viewH = 360;
+
+      function resizeCanvas() {
+        var rect = arenaWrapper.getBoundingClientRect();
+        // Cap DPR at 1.5 on older Android devices for silky 60fps canvas rendering
+        var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        viewW = Math.max(300, Math.floor(rect.width));
+        viewH = Math.max(220, Math.floor(rect.height));
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function showToast(msg, dur) {
+        arenaToast.textContent = msg;
+        arenaToast.classList.remove('hidden');
+        state.toastTimer = dur || 2.5;
+      }
+
+      // ---------- Camera Management (Android 10-13 Safe) ----------
+      function withTimeout(promise, ms, label) {
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () {
+            reject({ name: 'TimeoutError', message: label || 'Timed out' });
+          }, ms);
+          promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
+        });
+      }
+
+      function stopCamera() {
+        if (state.cameraStream) {
+          var tracks = state.cameraStream.getTracks();
+          for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+          state.cameraStream = null;
+        }
+        video.srcObject = null;
+        state.cameraReady = false;
+      }
+
+      function refreshCameraList() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        navigator.mediaDevices.enumerateDevices().then(function (devs) {
+          var cams = devs.filter(function (d) { return d.kind === 'videoinput'; });
+          var cur = cameraSelect.value;
+          cameraSelect.innerHTML = '<option value="">Auto</option>';
+          cams.forEach(function (c, idx) {
+            var opt = document.createElement('option');
+            opt.value = c.deviceId;
+            opt.textContent = c.label || ('Camera ' + (idx + 1));
+            cameraSelect.appendChild(opt);
+          });
+          if (cur) cameraSelect.value = cur;
+        }).catch(function () {});
+      }
+
+      function setInputMode(m) {
+        state.inputMode = m;
+        if (m === 'camera') {
+          btnToggleInput.textContent = '📷 Camera';
+          trackerStatus.textContent = state.cameraReady ? 'Camera active' : 'Camera standby';
+          trackerDot.className = state.cameraReady ? 'dot dot-ok' : 'dot dot-wait';
+        } else {
+          btnToggleInput.textContent = '🎮 Practice';
+          trackerStatus.textContent = 'Touch / Swipe Mode';
+          trackerDot.className = 'dot dot-demo';
+        }
+      }
+
+      function startCamera(preferredId) {
+        var steps = ['secure:' + (window.isSecureContext ? 'yes' : 'no'), 'proto:' + location.protocol, 'face:' + state.facingMode];
+        stopCamera();
+        trackerStatus.textContent = 'Starting camera...';
+        trackerDot.className = 'dot dot-wait';
+
+        var devId = preferredId || cameraSelect.value || '';
+        var attempts = devId
+          ? [{ l: 'id', c: { video: { deviceId: { exact: devId } }, audio: false } }, { l: 'any', c: { video: true, audio: false } }]
+          : [{ l: state.facingMode, c: { video: { facingMode: state.facingMode }, audio: false } }, { l: 'any', c: { video: true, audio: false } }];
+
+        var idx = 0;
+        var lastErr = null;
+
+        function tryNext() {
+          if (idx >= attempts.length) {
+            setInputMode('demo');
+            var ename = (lastErr && lastErr.name) || 'CameraError';
+            cameraHelpTitle.textContent = 'Camera unavailable (' + ename + ')';
+            cameraHelpDesc.textContent = ename === 'NotAllowedError'
+              ? 'Allow Camera permission for Chrome/this site in Android Settings, or play right now in Touch & Swipe Mode!'
+              : 'Try the Back Camera button below, or play right now in Touch & Swipe Mode!';
+            cameraDebugLine.textContent = steps.join(' | ');
+            cameraHelpBox.classList.remove('hidden');
+            showToast('Camera unavailable — Practice Mode ready!', 3.2);
+            return Promise.resolve(false);
+          }
+          var item = attempts[idx++];
+          return withTimeout(requestUserMediaLegacy(item.c), 7000, 'timeout').then(function (stream) {
+            steps.push('gum(' + item.l + '):ok');
+            state.cameraStream = stream;
+            video.muted = true;
+            video.autoplay = true;
+            video.playsInline = true;
+            video.setAttribute('playsinline', '');
+            video.setAttribute('webkit-playsinline', '');
+            video.srcObject = stream;
+            var pp = video.play();
+            if (pp && pp.catch) pp.catch(function () {});
+            state.cameraReady = true;
+            prevLuma = null;
+            bgLuma = null;
+            cameraHelpBox.classList.add('hidden');
+            refreshCameraList();
+            setInputMode('camera');
+            return true;
+          }).catch(function (err) {
+            lastErr = err;
+            steps.push('gum(' + item.l + '):' + ((err && err.name) || 'err'));
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || err.name === 'SecurityError')) {
+              idx = attempts.length;
+            }
+            return tryNext();
+          });
+        }
+        return tryNext();
+      }
+
+      // ---------- Lightweight Motion Analyzer ----------
+      function analyzeCameraFrame() {
+        if (!state.cameraReady || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return;
+        try {
+          procCtx.save();
+          if (state.facingMode === 'user') {
+            procCtx.scale(-1, 1);
+            procCtx.drawImage(video, -PW, 0, PW, PH);
+          } else {
+            procCtx.drawImage(video, 0, 0, PW, PH);
+          }
+          procCtx.restore();
+        } catch (e) { return; }
+
+        var data = procCtx.getImageData(0, 0, PW, PH).data;
+        var len = PW * PH;
+        if (!prevLuma) {
+          prevLuma = new Float32Array(len);
+          bgLuma = new Float32Array(len);
+          var sum0 = 0;
+          for (var i = 0; i < len; i++) {
+            var p0 = i * 4;
+            var l0 = data[p0] * 0.299 + data[p0 + 1] * 0.587 + data[p0 + 2] * 0.114;
+            sum0 += l0;
+            prevLuma[i] = l0;
+            bgLuma[i] = l0;
+          }
+          state.tracking.avgBright = sum0 / len;
+          return;
+        }
+
+        var sensMap = { 1: 27, 2: 19, 3: 12 };
+        var baseT = sensMap[state.sensitivity] || 19;
+        var lf = state.tracking.avgBright < 75 ? 0.8 : (state.tracking.avgBright > 185 ? 1.15 : 1.0);
+        var diffT = Math.max(9, baseT * lf);
+        var bgT = diffT + 7;
+
+        var gW = state.tracking.gW, gH = state.tracking.gH;
+        var mGrid = state.tracking.mGrid;
+        var cellW = PW / gW, cellH = PH / gH;
+        for (var k = 0; k < mGrid.length; k++) mGrid[k] *= 0.45;
+
+        var totMot = 0, lumSum = 0, lumCnt = 0;
+        var upS = 0, loS = 0, leS = 0, riS = 0;
+        var luM = 0, llM = 0, ruM = 0, rlM = 0;
+        var wX = 0, wTot = 0;
+
+        for (var y = 0; y < PH; y += 2) {
+          var gy = Math.min(gH - 1, Math.floor(y / cellH));
+          for (var x = 0; x < PW; x += 2) {
+            var idx = y * PW + x;
+            var p = idx * 4;
+            var lum = data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114;
+            lumSum += lum;
+            lumCnt++;
+            var d = Math.abs(lum - prevLuma[idx]);
+            var bd = Math.abs(lum - bgLuma[idx]);
+            if (state.phase === 'calibrating') bgLuma[idx] = bgLuma[idx] * 0.92 + lum * 0.08;
+            else if (d < 8) bgLuma[idx] = bgLuma[idx] * 0.994 + lum * 0.006;
+            prevLuma[idx] = lum;
+
+            var gx = Math.min(gW - 1, Math.floor(x / cellW));
+            var cIdx = gy * gW + gx;
+            var nx = x / PW, ny = y / PH;
+
+            if (d > diffT) {
+              var st = Math.min(1, (d - diffT) / 52);
+              mGrid[cIdx] = Math.min(1, mGrid[cIdx] + st * 0.24);
+              totMot += st;
+              if (nx < 0.5) { if (ny < 0.54) luM += st; else llM += st; }
+              else { if (ny < 0.54) ruM += st; else rlM += st; }
+            }
+            var act = (bd > bgT ? 0.7 : 0) + (d > diffT ? 0.6 : 0);
+            if (act > 0.25) {
+              if (ny < 0.42) upS += act; else loS += act;
+              if (nx < 0.45) leS += act; else if (nx > 0.55) riS += act;
+              wX += nx * act;
+              wTot += act;
+            }
+          }
+        }
+
+        if (lumCnt > 0) state.tracking.avgBright = state.tracking.avgBright * 0.9 + (lumSum / lumCnt) * 0.1;
+        var sc = (PW / 2) * (PH / 2);
+        state.tracking.energy = state.tracking.energy * 0.65 + Math.min(1, totMot / (sc * 0.085)) * 0.35;
+        var qs = sc * 0.032;
+        state.tracking.luMot = state.tracking.luMot * 0.5 + Math.min(1, luM / qs) * 0.5;
+        state.tracking.llMot = state.tracking.llMot * 0.5 + Math.min(1, llM / qs) * 0.5;
+        state.tracking.ruMot = state.tracking.ruMot * 0.5 + Math.min(1, ruM / qs) * 0.5;
+        state.tracking.rlMot = state.tracking.rlMot * 0.5 + Math.min(1, rlM / qs) * 0.5;
+        state.tracking.upperPres = state.tracking.upperPres * 0.7 + (upS / (sc * 0.12)) * 0.3;
+        state.tracking.lowerPres = state.tracking.lowerPres * 0.7 + (loS / (sc * 0.15)) * 0.3;
+        state.tracking.leftPres = state.tracking.leftPres * 0.7 + (leS / (sc * 0.12)) * 0.3;
+        state.tracking.rightPres = state.tracking.rightPres * 0.7 + (riS / (sc * 0.12)) * 0.3;
+        if (wTot > 14) state.tracking.centerX = state.tracking.centerX * 0.72 + (wX / wTot) * 0.28;
+
+        var maxV = 0, pGX = 10, pGY = 7;
+        for (var gy2 = 0; gy2 < gH; gy2++) {
+          for (var gx2 = 0; gx2 < gW; gx2++) {
+            var v2 = mGrid[gy2 * gW + gx2];
+            if (v2 > maxV) { maxV = v2; pGX = gx2; pGY = gy2; }
+          }
+        }
+        state.tracking.peakVal = maxV;
+        if (maxV > 0.16) {
+          state.tracking.peakX = state.tracking.peakX * 0.55 + ((pGX + 0.5) / gW) * 0.45;
+          state.tracking.peakY = state.tracking.peakY * 0.55 + ((pGY + 0.5) / gH) * 0.45;
+        }
+
+        state.tracking.isDucking = state.tracking.upperPres < 0.14 && (state.tracking.lowerPres > 0.12 || state.tracking.energy > 0.05);
+        state.tracking.stance = state.tracking.isDucking ? 'DUCK ⬇️' : (state.tracking.centerX < 0.41 ? 'LEFT ⬅️' : (state.tracking.centerX > 0.59 ? 'RIGHT ➡️' : 'CENTER'));
+      }
+
+      function getZoneMotion(nx, ny, rNorm) {
+        var gW = state.tracking.gW, gH = state.tracking.gH, mGrid = state.tracking.mGrid;
+        var sum = 0, cnt = 0;
+        for (var gy = 0; gy < gH; gy++) {
+          var cy = (gy + 0.5) / gH;
+          for (var gx = 0; gx < gW; gx++) {
+            var cx = (gx + 0.5) / gW;
+            var dx = cx - nx, dy = cy - ny;
+            if (dx * dx + dy * dy <= rNorm * rNorm) { sum += mGrid[gy * gW + gx]; cnt++; }
+          }
+        }
+        return cnt > 0 ? sum / cnt : 0;
+      }
+
+      // ---------- Particles & Popups ----------
+      function spawnBurst(x, y, col, count) {
+        var n = count || 14;
+        for (var i = 0; i < n; i++) {
+          var a = (Math.PI * 2 * i) / n + Math.random() * 0.4;
+          var sp = 80 + Math.random() * 190;
+          state.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 4 + Math.random() * 4, col: col, life: 0.6, maxLife: 0.6 });
+        }
+      }
+      function spawnPopup(x, y, text, col, size) {
+        state.popups.push({ x: x, y: y, text: text, col: col || '#fde047', size: size || 22, life: 0.95, maxLife: 0.95 });
+      }
+
+      // ---------- Spawners ----------
+      var nextId = 1;
+      var KICK_TAUNTS = ['Bet ya can\'t kick me!', 'Boing! Catch me!', 'Too squishy!', 'Wobble wobble!'];
+      var PUNCH_TAUNTS = ['Bop my nose! 🥊', 'Punch this jelly!', 'Hands up, Ninja!'];
+
+      function spawnBlob() {
+        var isPK = LEVELS[state.level].punchKick;
+        var inset = state.smallSpace ? 0.08 : 0;
+        var slots = isPK
+          ? [
+              { nx: 0.20 + inset, ny: 0.74, side: -1, move: 'kick', label: '🦵 KICK!' },
+              { nx: 0.80 - inset, ny: 0.74, side: 1, move: 'kick', label: '🦵 KICK!' },
+              { nx: 0.23 + inset, ny: 0.39, side: -1, move: 'punch', label: '🥊 PUNCH!' },
+              { nx: 0.77 - inset, ny: 0.39, side: 1, move: 'punch', label: '🥊 PUNCH!' }
+            ]
+          : [
+              { nx: 0.20 + inset, ny: 0.72, side: -1, move: 'kick', label: '🦵 KICK!' },
+              { nx: 0.80 - inset, ny: 0.72, side: 1, move: 'kick', label: '🦵 KICK!' },
+              { nx: 0.24 + inset, ny: 0.54, side: -1, move: 'kick', label: '🦵 HIGH KICK!' },
+              { nx: 0.76 - inset, ny: 0.54, side: 1, move: 'kick', label: '🦵 HIGH KICK!' }
+            ];
+        if (state.targets.length >= 2) return;
+        var s = slots[Math.floor(Math.random() * slots.length)];
+        var isP = s.move === 'punch';
+        var col = isP ? '#f43f5e' : (Math.random() < 0.5 ? '#22c55e' : '#38bdf8');
+        var dark = isP ? '#9f1239' : (col === '#22c55e' ? '#15803d' : '#0369a1');
+        var taunts = isP ? PUNCH_TAUNTS : KICK_TAUNTS;
+        state.targets.push({
+          id: nextId++, nx: s.nx, ny: s.ny, side: s.side, move: s.move, label: s.label,
+          color: col, dark: dark, taunt: taunts[Math.floor(Math.random() * taunts.length)],
+          seed: Math.random() * 6.28, rNorm: 0.095, age: 0, life: Math.max(1.7, 2.6 / LEVELS[state.level].speed)
+        });
+      }
+
+      function spawnObstacle() {
+        if (state.obstacles.length > 0) return;
+        var kinds = ['duck', 'stepLeft', 'stepRight'];
+        var k = kinds[Math.floor(Math.random() * kinds.length)];
+        SoundFX.roar();
+        state.obstacles.push({
+          id: nextId++, kind: k, age: 0,
+          telegraph: Math.max(1.25, 1.85 / Math.sqrt(LEVELS[state.level].speed)),
+          activeDur: 0.65, resolved: false
+        });
+      }
+
+      function spawnSnake() {
+        if (state.snakes.length > 0) return;
+        var shapes = state.level >= 5 ? ['circle', 'triangle', 'zigzag'] : ['circle', 'triangle'];
+        var sh = shapes[Math.floor(Math.random() * shapes.length)];
+        var pts = [];
+        if (sh === 'circle') {
+          for (var i = 0; i < 6; i++) {
+            var a = -Math.PI / 2 + (i / 6) * Math.PI * 2;
+            pts.push({ nx: 0.5 + Math.cos(a) * 0.21, ny: 0.5 + Math.sin(a) * 0.24 });
+          }
+        } else if (sh === 'triangle') {
+          var v = [{ nx: 0.5, ny: 0.25 }, { nx: 0.72, ny: 0.68 }, { nx: 0.28, ny: 0.68 }];
+          for (var j = 0; j < 3; j++) {
+            var a2 = v[j], b2 = v[(j + 1) % 3];
+            pts.push(a2);
+            pts.push({ nx: (a2.nx + b2.nx) / 2, ny: (a2.ny + b2.ny) / 2 });
+          }
+        } else {
+          pts = [{ nx: 0.24, ny: 0.30 }, { nx: 0.44, ny: 0.30 }, { nx: 0.34, ny: 0.50 }, { nx: 0.58, ny: 0.50 }, { nx: 0.48, ny: 0.70 }, { nx: 0.74, ny: 0.70 }];
+        }
+        state.snakes.push({ id: nextId++, shape: sh, points: pts, nextIdx: 0, age: 0, life: 7.2, body: '#84cc16', stripe: '#3f6212' });
+        SoundFX.snake(0);
+      }
+
+      function spawnProjectile(isShuriken) {
+        if (state.projectiles.length >= 2) return;
+        var lanes = [-1, 0, 1];
+        var lane = lanes[Math.floor(Math.random() * lanes.length)];
+        var nx = lane === -1 ? 0.22 : (lane === 1 ? 0.78 : 0.5);
+        var items = [{ e: '☄️', n: 'METEOR', c: '#f97316' }, { e: '🍍', n: 'PINEAPPLE', c: '#facc15' }, { e: '🌵', n: 'CACTUS', c: '#22c55e' }];
+        var it = isShuriken ? { e: '✴️', n: 'SHURIKEN', c: '#e11d48' } : items[Math.floor(Math.random() * items.length)];
+        state.projectiles.push({
+          id: nextId++, lane: lane, nx: nx, age: 0,
+          dur: Math.max(1.25, 2.1 / LEVELS[state.level].speed), resolved: false,
+          emoji: it.e, name: it.n, color: it.c
+        });
+      }
+
+      function initBoss() {
+        state.boss = {
+          hp: 10, maxHp: 10, x: 0.5, targetX: 0.5, moveTimer: 2.0, hurtTimer: 0,
+          attackTimer: 2.6, spotTimer: 0.7, quote: 'Face the Shadow Ninja! 🥷', quoteTimer: 2.5, activeSpot: null
+        };
+      }
+
+      function spawnBossSpot() {
+        if (!state.boss || state.boss.activeSpot) return;
+        var spots = [
+          { ox: -0.11, oy: -0.10, side: -1, move: 'punch', label: '🥊 PUNCH SHOULDER!' },
+          { ox: 0.11, oy: -0.10, side: 1, move: 'punch', label: '🥊 PUNCH SHOULDER!' },
+          { ox: -0.09, oy: 0.16, side: -1, move: 'kick', label: '🦵 KICK KNEE!' },
+          { ox: 0.09, oy: 0.16, side: 1, move: 'kick', label: '🦵 KICK KNEE!' }
+        ];
+        var s = spots[Math.floor(Math.random() * spots.length)];
+        state.boss.activeSpot = { ox: s.ox, oy: s.oy, side: s.side, move: s.move, label: s.label, age: 0, life: 3.0 };
+      }
+
+      function hitBossSpot() {
+        if (!state.boss || !state.boss.activeSpot) return;
+        var b = state.boss, sp = b.activeSpot;
+        b.hp = Math.max(0, b.hp - 1);
+        b.hurtTimer = 0.4;
+        b.quote = b.hp > 0 ? 'Oof! Great strike! 😵' : 'You defeated me!! 🙇‍♂️';
+        b.quoteTimer = 1.6;
+        if (sp.move === 'punch') state.punchesLanded++; else state.kicksLanded++;
+        state.score += 250;
+        state.combo++;
+        state.shake = 0.2;
+        SoundFX.bossHit();
+        spawnBurst((b.x + sp.ox) * viewW, (0.5 + sp.oy) * viewH, '#f43f5e', 20);
+        spawnPopup((b.x + sp.ox) * viewW, (0.5 + sp.oy) * viewH - 18, '💥 BOSS HIT! +250', '#fde047', 24);
+        b.activeSpot = null;
+        b.spotTimer = 0.8;
+        updateHUD();
+        if (b.hp <= 0) endRound(true);
+      }
+
+      function hitBlob(t) {
+        state.combo++;
+        if (t.move === 'punch') { state.punchesLanded++; SoundFX.punch(state.combo); }
+        else { state.kicksLanded++; SoundFX.kick(state.combo); }
+        var pts = (t.move === 'punch' ? 150 : 120) * Math.min(4, 1 + Math.floor(state.combo / 4));
+        state.score += pts;
+        state.shake = 0.12;
+        spawnBurst(t.nx * viewW, t.ny * viewH, t.color, 18);
+        spawnPopup(t.nx * viewW, t.ny * viewH - 16, (t.move === 'punch' ? 'POW! +' : 'BOING! +') + pts, '#fde047', 23);
+        state.targets = state.targets.filter(function (x) { return x.id !== t.id; });
+        updateHUD();
+      }
+
+      function advanceSnake(sn) {
+        var pt = sn.points[sn.nextIdx];
+        spawnBurst(pt.nx * viewW, pt.ny * viewH, sn.body, 10);
+        SoundFX.snake(sn.nextIdx);
+        sn.nextIdx++;
+        if (sn.nextIdx >= sn.points.length) {
+          state.score += 350;
+          state.combo += 2;
+          state.kicksLanded++;
+          SoundFX.victory();
+          spawnPopup(viewW * 0.5, viewH * 0.42, '🐍 SNAKE CHARMED! +350', '#a3e635', 26);
+          updateHUD();
+        }
+      }
+
+      // ---------- Lifecycle ----------
+      function updateHUD() {
+        hudScore.textContent = String(state.score);
+        hudTimer.textContent = String(Math.ceil(state.timeLeft));
+        var h = '';
+        for (var i = 0; i < state.hearts; i++) h += '❤️';
+        for (var j = state.hearts; j < state.maxHearts; j++) h += '🖤';
+        hudHearts.textContent = h;
+        if (state.combo >= 2) { hudCombo.textContent = '🔥x' + state.combo; hudCombo.classList.remove('hidden'); }
+        else hudCombo.classList.add('hidden');
+        hudModeBadge.textContent = 'LV ' + state.level + ' • ' + state.mode.toUpperCase();
+      }
+
+      function updateMenuBest() {
+        var b = loadBest();
+        menuBestScore.textContent = String(b);
+        menuBestBelt.textContent = b >= 3000 ? 'Black Belt' : (b >= 1200 ? 'Green Belt' : 'White Belt');
+      }
+
+      var calibId = null;
+      function startCalibThenPlay() {
+        if (calibId) clearInterval(calibId);
+        state.phase = 'calibrating';
+        startOverlay.classList.add('hidden');
+        resultOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        hudOverlay.classList.add('hidden');
+        calibrationOverlay.classList.remove('hidden');
+        btnPause.classList.add('hidden');
+        prevLuma = null;
+        bgLuma = null;
+        var c = 3;
+        calibCountdown.textContent = '3';
+        calibId = setInterval(function () {
+          c--;
+          if (c > 0) { calibCountdown.textContent = String(c); SoundFX.tone(440, 440, 0.1, 'triangle', 0.18); }
+          else { clearInterval(calibId); calibId = null; calibrationOverlay.classList.add('hidden'); SoundFX.tone(784, 1046, 0.2, 'triangle', 0.2); beginPlaying(); }
+        }, 1000);
+      }
+
+      function beginPlaying() {
+        state.phase = 'playing';
+        state.timeLeft = state.roundDuration;
+        state.score = 0;
+        state.hearts = 4;
+        state.maxHearts = 4;
+        state.combo = 0;
+        state.kicksLanded = 0;
+        state.punchesLanded = 0;
+        state.dodgesCleared = 0;
+        state.spawnTimer = 0.6;
+        state.targets = [];
+        state.obstacles = [];
+        state.snakes = [];
+        state.projectiles = [];
+        state.boss = null;
+        if (LEVELS[state.level].boss) initBoss();
+        state.particles = [];
+        state.popups = [];
+        state.avatar = { lane: 0, x: 0.5, targetX: 0.5, ducking: false, duckTimer: 0, kickSide: 0, kickTimer: 0, punchSide: 0, punchTimer: 0 };
+
+        startOverlay.classList.add('hidden');
+        calibrationOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        resultOverlay.classList.add('hidden');
+        hudOverlay.classList.remove('hidden');
+        btnPause.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function endRound(won) {
+        state.phase = 'gameover';
+        hudOverlay.classList.add('hidden');
+        btnPause.classList.add('hidden');
+        resultOverlay.classList.remove('hidden');
+        saveBest(state.score);
+        updateMenuBest();
+        var lvl = LEVELS[state.level];
+        resultEmoji.textContent = won ? (state.level === 6 ? '👑' : '🏆') : '🌟';
+        resultTitle.textContent = won ? (state.level === 6 ? 'NINJA BOSS DEFEATED!' : 'Level ' + state.level + ' Complete!') : 'Great Effort!';
+        resultSubtitle.textContent = won ? 'You earned the ' + lvl.belt + '!' : 'Try again — you got this!';
+        resultBeltName.textContent = lvl.belt;
+        resultBeltChip.style.background = lvl.color;
+        statScore.textContent = String(state.score);
+        statKicks.textContent = String(state.kicksLanded);
+        statPunches.textContent = String(state.punchesLanded);
+        statDodges.textContent = String(state.dodgesCleared);
+        if (won && state.level < 6) {
+          btnNextLevel.classList.remove('hidden');
+          btnNextLevel.textContent = state.level === 5 ? '🥷 Fight Boss! ➡️' : '⚡ Level ' + (state.level + 1) + ' ➡️';
+        } else {
+          btnNextLevel.classList.add('hidden');
+        }
+        if (won) SoundFX.victory();
+      }
+
+      // ---------- Update ----------
+      function update(dt) {
+        if (state.toastTimer > 0) { state.toastTimer -= dt; if (state.toastTimer <= 0) arenaToast.classList.add('hidden'); }
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
+
+        if (state.inputMode === 'camera' && state.cameraReady) {
+          analyzeCameraFrame();
+        } else {
+          state.avatar.x += (state.avatar.targetX - state.avatar.x) * Math.min(1, dt * 12);
+          if (state.avatar.duckTimer > 0) { state.avatar.duckTimer -= dt; if (state.avatar.duckTimer <= 0) state.avatar.ducking = false; }
+          if (state.avatar.kickTimer > 0) { state.avatar.kickTimer -= dt; if (state.avatar.kickTimer <= 0) state.avatar.kickSide = 0; }
+          if (state.avatar.punchTimer > 0) { state.avatar.punchTimer -= dt; if (state.avatar.punchTimer <= 0) state.avatar.punchSide = 0; }
+          state.tracking.energy = (state.avatar.kickTimer > 0 || state.avatar.punchTimer > 0) ? 0.85 : (state.avatar.ducking ? 0.45 : 0.1);
+        }
+
+        motionMeterBar.style.width = Math.round(Math.min(100, state.tracking.energy * 100)) + '%';
+        stanceBadge.textContent = state.tracking.stance;
+
+        for (var p = state.particles.length - 1; p >= 0; p--) {
+          var pt = state.particles[p];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 280 * dt; pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(p, 1);
+        }
+        for (var q = state.popups.length - 1; q >= 0; q--) {
+          var pop = state.popups[q];
+          pop.y -= 42 * dt; pop.life -= dt;
+          if (pop.life <= 0) state.popups.splice(q, 1);
+        }
+
+        if (state.phase !== 'playing') return;
+
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) { state.timeLeft = 0; updateHUD(); endRound(true); return; }
+        hudTimer.textContent = String(Math.ceil(state.timeLeft));
+
+        var lvl = LEVELS[state.level];
+        if (!lvl.boss) {
+          state.spawnTimer -= dt;
+          if (state.spawnTimer <= 0) {
+            if (state.mode === 'kick') { if (lvl.snakes && Math.random() < 0.25) spawnSnake(); else spawnBlob(); }
+            else if (state.mode === 'dodge') { if (lvl.projectiles && Math.random() < 0.5) spawnProjectile(false); else spawnObstacle(); }
+            else {
+              var r = Math.random();
+              if (lvl.snakes && state.snakes.length === 0 && state.obstacles.length === 0 && r < 0.22) spawnSnake();
+              else if (lvl.projectiles && state.obstacles.length === 0 && r < 0.44) spawnProjectile(false);
+              else if (state.obstacles.length === 0 && state.snakes.length === 0 && r < 0.66) spawnObstacle();
+              else spawnBlob();
+            }
+            state.spawnTimer = Math.max(0.8, 1.75 / lvl.speed);
+          }
+        }
+
+        var kMap = { 1: 0.24, 2: 0.16, 3: 0.10 };
+        var kThresh = kMap[state.sensitivity] || 0.16;
+
+        // Blobs
+        for (var i = state.targets.length - 1; i >= 0; i--) {
+          var t = state.targets[i];
+          t.age += dt;
+          if (state.inputMode === 'camera' && state.cameraReady && t.age >= 0.16) {
+            if (getZoneMotion(t.nx, t.ny, t.rNorm * 1.15) >= kThresh) {
+              if (lvl.punchKick) {
+                var uE = t.side === -1 ? state.tracking.luMot : state.tracking.ruMot;
+                var lE = t.side === -1 ? state.tracking.llMot : state.tracking.rlMot;
+                if ((t.move === 'punch' && uE >= lE * 0.85) || (t.move === 'kick' && lE >= uE * 0.85)) { hitBlob(t); continue; }
+              } else { hitBlob(t); continue; }
+            }
+          }
+          if (t.age >= t.life) { state.combo = 0; state.targets.splice(i, 1); updateHUD(); }
+        }
+
+        // Obstacles (Dragon & Dino)
+        for (var j = state.obstacles.length - 1; j >= 0; j--) {
+          var obs = state.obstacles[j];
+          obs.age += dt;
+          if (!obs.resolved && obs.age >= obs.telegraph) {
+            obs.resolved = true;
+            var safe = false;
+            if (state.inputMode === 'demo') {
+              safe = obs.kind === 'duck' ? state.avatar.ducking : (obs.kind === 'stepLeft' ? state.avatar.lane === -1 : state.avatar.lane === 1);
+            } else {
+              safe = obs.kind === 'duck' ? (state.tracking.isDucking || state.tracking.upperPres < 0.18)
+                : (obs.kind === 'stepLeft' ? state.tracking.centerX < 0.48 : state.tracking.centerX > 0.52);
+            }
+            if (safe) {
+              state.dodgesCleared++; state.combo++; state.score += 150; SoundFX.dodge();
+              spawnPopup(viewW * 0.5, viewH * 0.36, (obs.kind === 'duck' ? 'DRAGON DODGED!' : 'DINO DODGED!') + ' +150', '#4ade80', 26);
+            } else {
+              state.hearts = Math.max(0, state.hearts - 1); state.combo = 0; state.shake = 0.22; SoundFX.ouch();
+              spawnPopup(viewW * 0.5, viewH * 0.42, obs.kind === 'duck' ? 'Duck under Dragon!' : 'Jump to Green Side!', '#fb7185', 22);
+              if (state.hearts <= 0) { endRound(false); return; }
+            }
+            updateHUD();
+          }
+          if (obs.age >= obs.telegraph + obs.activeDur) state.obstacles.splice(j, 1);
+        }
+
+        // Snakes
+        for (var s = state.snakes.length - 1; s >= 0; s--) {
+          var sn = state.snakes[s];
+          sn.age += dt;
+          if (state.inputMode === 'camera' && state.cameraReady && sn.nextIdx < sn.points.length) {
+            var sp = sn.points[sn.nextIdx];
+            if (getZoneMotion(sp.nx, sp.ny, 0.11) >= kThresh * 0.85) {
+              advanceSnake(sn);
+              if (sn.nextIdx >= sn.points.length) { state.snakes.splice(s, 1); continue; }
+            }
+          }
+          if (sn.age >= sn.life) state.snakes.splice(s, 1);
+        }
+
+        // Boss
+        if (state.boss) {
+          var b = state.boss;
+          if (b.hurtTimer > 0) b.hurtTimer -= dt;
+          if (b.quoteTimer > 0) b.quoteTimer -= dt;
+          b.moveTimer -= dt;
+          if (b.moveTimer <= 0) {
+            var xs = state.smallSpace ? [0.36, 0.5, 0.64] : [0.28, 0.5, 0.72];
+            b.targetX = xs[Math.floor(Math.random() * xs.length)];
+            b.moveTimer = 2.2;
+          }
+          b.x += (b.targetX - b.x) * Math.min(1, dt * 3.5);
+          b.attackTimer -= dt;
+          if (b.attackTimer <= 0 && state.obstacles.length === 0) {
+            if (Math.random() < 0.5) spawnProjectile(true); else spawnObstacle();
+            b.attackTimer = 2.9;
+          }
+          if (!b.activeSpot) { b.spotTimer -= dt; if (b.spotTimer <= 0) spawnBossSpot(); }
+          else {
+            b.activeSpot.age += dt;
+            if (state.inputMode === 'camera' && state.cameraReady && b.activeSpot.age >= 0.16) {
+              if (getZoneMotion(b.x + b.activeSpot.ox, 0.5 + b.activeSpot.oy, 0.11) >= kThresh * 0.95) hitBossSpot();
+            }
+            if (b.activeSpot && b.activeSpot.age >= b.activeSpot.life) { b.activeSpot = null; b.spotTimer = 0.7; }
+          }
+        }
+
+        // Incoming Objects
+        for (var m = state.projectiles.length - 1; m >= 0; m--) {
+          var pr = state.projectiles[m];
+          pr.age += dt;
+          if (!pr.resolved && pr.age >= pr.dur) {
+            pr.resolved = true;
+            var pLane = state.inputMode === 'demo' ? state.avatar.lane : (state.tracking.centerX < 0.38 ? -1 : (state.tracking.centerX > 0.62 ? 1 : 0));
+            if (pLane === pr.lane) {
+              state.hearts = Math.max(0, state.hearts - 1); state.combo = 0; state.shake = 0.2; SoundFX.ouch();
+              spawnPopup(pr.nx * viewW, viewH * 0.45, 'BONK! Dodge ' + pr.name + '!', '#fb7185', 22);
+              if (state.hearts <= 0) { endRound(false); return; }
+            } else {
+              state.dodgesCleared++; state.combo++; state.score += 140; SoundFX.dodge();
+              spawnPopup(pr.nx * viewW, viewH * 0.42, 'CLOSE CALL! +140', '#4ade80', 22);
+            }
+            updateHUD();
+          }
+          if (pr.age >= pr.dur + 0.2) state.projectiles.splice(m, 1);
+        }
+      }
+
+      // ---------- Render (Direct Canvas Video Drawing for Android 10-13 Compatibility) ----------
+      function render() {
+        ctx.save();
+        if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake * 22, (Math.random() - 0.5) * state.shake * 22);
+
+        if (state.inputMode === 'camera' && state.cameraReady && video.readyState >= 2 && video.videoWidth > 0) {
+          ctx.fillStyle = '#0b1120';
+          ctx.fillRect(0, 0, viewW, viewH);
+          var vw = video.videoWidth, vh = video.videoHeight;
+          var scale = state.smallSpace ? Math.min(viewW / vw, viewH / vh) : Math.max(viewW / vw, viewH / vh);
+          var dw = vw * scale, dh = vh * scale;
+          var dx = (viewW - dw) / 2, dy = (viewH - dh) / 2;
+          ctx.save();
+          if (state.facingMode === 'user') {
+            ctx.translate(viewW, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, viewW - dx - dw, dy, dw, dh);
+          } else {
+            ctx.drawImage(video, dx, dy, dw, dh);
+          }
+          ctx.restore();
+
+          // Motion Glow Sparkles
+          if (state.showGlow) {
+            var gW = state.tracking.gW, gH = state.tracking.gH, mGrid = state.tracking.mGrid;
+            var cw = viewW / gW, ch = viewH / gH;
+            for (var gy = 0; gy < gH; gy++) {
+              for (var gx = 0; gx < gW; gx++) {
+                var val = mGrid[gy * gW + gx];
+                if (val > 0.14) {
+                  ctx.fillStyle = 'rgba(250, 204, 21, ' + Math.min(0.6, val * 0.8) + ')';
+                  ctx.beginPath();
+                  ctx.arc((gx + 0.5) * cw, (gy + 0.5) * ch, Math.min(cw, ch) * 0.45, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+            }
+          }
+        } else {
+          // Dojo Background + Cartoon Avatar
+          var bg = ctx.createLinearGradient(0, 0, 0, viewH);
+          bg.addColorStop(0, '#1e293b'); bg.addColorStop(0.62, '#312e81'); bg.addColorStop(0.62, '#78350f'); bg.addColorStop(1, '#451a03');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, viewW, viewH);
+          var ax = state.avatar.x * viewW, baseY = viewH * 0.88, dOff = state.avatar.ducking ? viewH * 0.18 : 0;
+          var hy = viewH * 0.35 + dOff, tTop = hy + 30, tBot = baseY - (state.avatar.ducking ? 30 : 68);
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ax - 10, tBot); ctx.lineTo(state.avatar.kickSide === -1 ? ax - 76 : ax - 18, state.avatar.kickSide === -1 ? tBot - 18 : baseY);
+          ctx.moveTo(ax + 10, tBot); ctx.lineTo(state.avatar.kickSide === 1 ? ax + 76 : ax + 18, state.avatar.kickSide === 1 ? tBot - 18 : baseY);
+          ctx.moveTo(ax - 22, tTop + 10); ctx.lineTo(state.avatar.punchSide === -1 ? ax - 76 : ax - 40, state.avatar.punchSide === -1 ? tTop + 2 : tTop + 28);
+          ctx.moveTo(ax + 22, tTop + 10); ctx.lineTo(state.avatar.punchSide === 1 ? ax + 76 : ax + 40, state.avatar.punchSide === 1 ? tTop + 2 : tTop + 28);
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc'; drawRoundRect(ctx, ax - 24, tTop, 48, Math.max(34, tBot - tTop + 6), 14); ctx.fill();
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(ax - 24, tBot - 10, 48, 8);
+          ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(ax, hy, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(ax - 23, hy - 12, 46, 8);
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ax - 8, hy + 1, 3, 0, Math.PI * 2); ctx.arc(ax + 8, hy + 1, 3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (state.phase === 'playing' || state.phase === 'paused') {
+          // Boss
+          if (state.boss) {
+            var b = state.boss, bx = b.x * viewW, by = viewH * 0.50;
+            var bw = Math.min(260, viewW * 0.44), bx0 = (viewW - bw) / 2;
+            ctx.fillStyle = 'rgba(15,23,42,0.85)'; drawRoundRect(ctx, bx0 - 6, 56, bw + 12, 34, 10); ctx.fill();
+            ctx.fillStyle = '#fda4af'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🥷 SHADOW NINJA (' + b.hp + '/' + b.maxHp + ' HP)', viewW / 2, 69);
+            ctx.fillStyle = '#334155'; drawRoundRect(ctx, bx0, 74, bw, 11, 5); ctx.fill();
+            ctx.fillStyle = '#f43f5e'; drawRoundRect(ctx, bx0, 74, bw * (b.hp / b.maxHp), 11, 5); ctx.fill();
+
+            ctx.fillStyle = b.hurtTimer > 0 ? '#be123c' : '#1e1b4b';
+            drawRoundRect(ctx, bx - 38, by - 36, 76, 78, 18); ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(bx - 38, by + 18, 76, 12);
+            ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(bx, by - 62, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(bx - 27, by - 76, 54, 8);
+            ctx.fillStyle = '#fde68a'; drawRoundRect(ctx, bx - 18, by - 66, 36, 12, 5); ctx.fill();
+
+            if (b.activeSpot) {
+              var sp = b.activeSpot, sx = (b.x + sp.ox) * viewW, sy = (0.5 + sp.oy) * viewH;
+              var sr = Math.min(viewW, viewH) * 0.08;
+              ctx.fillStyle = sp.move === 'punch' ? 'rgba(244,63,94,0.88)' : 'rgba(245,158,11,0.88)';
+              ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+              ctx.font = Math.round(sr * 0.9) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(sp.move === 'punch' ? '🥊' : '🦵', sx, sy);
+              ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#ffffff';
+              ctx.fillText(sp.label, sx, sy + sr + 14);
+            }
+          }
+
+          // Obstacles (Dragon & Dino)
+          for (var j = 0; j < state.obstacles.length; j++) {
+            var o = state.obstacles[j];
+            var warn = o.age < o.telegraph;
+            if (o.kind === 'duck') {
+              var dh = viewH * 0.44;
+              ctx.fillStyle = warn ? 'rgba(239,68,68,0.28)' : 'rgba(249,115,22,0.55)';
+              ctx.fillRect(0, 0, viewW, dh);
+              ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText(warn ? '🐉 ⬇️ DUCK! DRAGON SWOOP! ⬇️' : '🔥🔥🐉 DRAGON FIRE! 🔥🔥', viewW / 2, dh * 0.55);
+            } else {
+              var dR = o.kind === 'stepLeft';
+              var dX = dR ? viewW / 2 : 0, sX = dR ? 0 : viewW / 2;
+              ctx.fillStyle = warn ? 'rgba(239,68,68,0.28)' : 'rgba(239,68,68,0.55)';
+              ctx.fillRect(dX, 0, viewW / 2, viewH);
+              ctx.fillStyle = 'rgba(34,197,94,0.20)';
+              ctx.fillRect(sX, 0, viewW / 2, viewH);
+              ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText(dR ? '⬅️ JUMP LEFT!' : 'JUMP RIGHT! ➡️', sX + viewW / 4, viewH * 0.45);
+              ctx.font = '56px sans-serif';
+              ctx.fillText('🦖', dX + viewW / 4, viewH * 0.60);
+            }
+          }
+
+          // Incoming Objects
+          for (var m = 0; m < state.projectiles.length; m++) {
+            var pr = state.projectiles[m];
+            var prog = Math.min(1.1, pr.age / pr.dur);
+            var px = pr.nx * viewW, py = viewH * (0.28 + prog * 0.34);
+            var sz = Math.min(viewW, viewH) * 0.14 * (0.3 + prog * prog * 1.3);
+            ctx.fillStyle = 'rgba(249,115,22,0.18)'; ctx.fillRect(px - viewW * 0.14, 0, viewW * 0.28, viewH);
+            ctx.font = Math.round(sz) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(pr.emoji, px, py);
+          }
+
+          // Funny Snakes
+          for (var s = 0; s < state.snakes.length; s++) {
+            var sn = state.snakes[s];
+            ctx.strokeStyle = sn.body; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            for (var n = 0; n < sn.points.length; n++) {
+              var spx = sn.points[n].nx * viewW, spy = sn.points[n].ny * viewH;
+              if (n === 0) ctx.moveTo(spx, spy); else ctx.lineTo(spx, spy);
+            }
+            if (sn.shape !== 'zigzag') ctx.closePath();
+            ctx.stroke();
+            for (var n2 = 0; n2 < sn.points.length; n2++) {
+              var ox = sn.points[n2].nx * viewW, oy = sn.points[n2].ny * viewH;
+              var done = n2 < sn.nextIdx, act = n2 === sn.nextIdx;
+              ctx.beginPath(); ctx.arc(ox, oy, act ? 18 : 13, 0, Math.PI * 2);
+              ctx.fillStyle = done ? '#4ade80' : (act ? '#facc15' : '#0f172a'); ctx.fill();
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+              ctx.fillStyle = (done || act) ? '#0f172a' : '#ffffff';
+              ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(done ? '✓' : String(n2 + 1), ox, oy);
+            }
+          }
+
+          // Funny Blobs
+          for (var i = 0; i < state.targets.length; i++) {
+            var t = state.targets[i];
+            var tx = t.nx * viewW, ty = t.ny * viewH + Math.sin(t.age * 7 + t.seed) * 4;
+            var r = Math.min(viewW, viewH) * t.rNorm;
+            ctx.fillStyle = t.color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Googly Eyes + Grin
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(tx - r * 0.3, ty - r * 0.16, r * 0.22, 0, Math.PI * 2); ctx.arc(tx + r * 0.3, ty - r * 0.16, r * 0.22, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(tx - r * 0.3, ty - r * 0.16, r * 0.1, 0, Math.PI * 2); ctx.arc(tx + r * 0.3, ty - r * 0.16, r * 0.1, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(tx, ty + r * 0.18, r * 0.28, 0, Math.PI); ctx.fill();
+            // Speech bubble taunt
+            ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            var tw = ctx.measureText(t.taunt).width + 14;
+            ctx.fillStyle = '#ffffff'; drawRoundRect(ctx, tx - tw / 2, ty - r - 28, tw, 22, 8); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.fillText(t.taunt, tx, ty - r - 17);
+            // Action badge
+            ctx.fillStyle = t.move === 'punch' ? '#e11d48' : '#0284c7';
+            drawRoundRect(ctx, tx - 38, ty + r + 6, 76, 20, 10); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.fillText(t.label, tx, ty + r + 16);
+          }
+        }
+
+        // Particles & Popups
+        for (var p = 0; p < state.particles.length; p++) {
+          var pt = state.particles[p];
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.col; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        for (var q = 0; q < state.popups.length; q++) {
+          var pop = state.popups[q];
+          ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+          ctx.font = 'bold ' + pop.size + 'px sans-serif'; ctx.textAlign = 'center';
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.col; ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
+      // ---------- Main Loop ----------
+      var lastTs = 0, rafId = null;
+      function loop(ts) {
+        rafId = requestAnimationFrame(loop);
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        try { update(dt); } catch (e) {}
+        try { render(); } catch (e) {}
+      }
+
+      // ---------- Controls & Events ----------
+      function selectLevel(n) {
+        state.level = Math.max(1, Math.min(6, n));
+        var pills = document.querySelectorAll('.level-pill');
+        for (var i = 0; i < pills.length; i++) {
+          pills[i].classList.toggle('active-lvl', parseInt(pills[i].getAttribute('data-level'), 10) === state.level);
+        }
+        levelDescText.textContent = LEVELS[state.level].desc;
+      }
+
+      var mPills = document.querySelectorAll('.mode-pill');
+      for (var mi = 0; mi < mPills.length; mi++) {
+        mPills[mi].addEventListener('click', function () {
+          for (var j = 0; j < mPills.length; j++) mPills[j].classList.remove('active-mode');
+          this.classList.add('active-mode');
+          state.mode = this.getAttribute('data-mode');
+        });
+      }
+      var lPills = document.querySelectorAll('.level-pill');
+      for (var li = 0; li < lPills.length; li++) {
+        lPills[li].addEventListener('click', function () { selectLevel(parseInt(this.getAttribute('data-level'), 10)); });
+      }
+
+      document.getElementById('btnStartCamera').addEventListener('click', function () {
+        SoundFX.ensure();
+        startCamera().then(function (ok) { if (ok) startCalibThenPlay(); });
+      });
+      document.getElementById('btnRetryCamera').addEventListener('click', function () {
+        SoundFX.ensure();
+        startCamera().then(function (ok) { if (ok) startCalibThenPlay(); });
+      });
+      document.getElementById('btnTryBackCam').addEventListener('click', function () {
+        SoundFX.ensure();
+        state.facingMode = 'environment';
+        startCamera().then(function (ok) { if (ok) startCalibThenPlay(); });
+      });
+      document.getElementById('btnStartDemo').addEventListener('click', function () {
+        SoundFX.ensure();
+        setInputMode('demo');
+        beginPlaying();
+      });
+
+      btnToggleInput.addEventListener('click', function () {
+        if (state.inputMode === 'camera') setInputMode('demo');
+        else startCamera();
+      });
+      btnFlipCam.addEventListener('click', function () {
+        state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+        showToast(state.facingMode === 'user' ? 'Front Camera 🤳' : 'Back Camera 📷', 1.8);
+        if (state.inputMode === 'camera' || state.cameraReady) startCamera();
+      });
+      btnToggleWide.addEventListener('click', function () {
+        state.smallSpace = !state.smallSpace;
+        smallSpaceToggle.checked = state.smallSpace;
+        btnToggleWide.classList.toggle('btn-wide-on', state.smallSpace);
+        showToast(state.smallSpace ? 'Wide Small-Space Mode ON 🔍' : 'Standard View', 1.8);
+      });
+      smallSpaceToggle.addEventListener('change', function () {
+        state.smallSpace = smallSpaceToggle.checked;
+        btnToggleWide.classList.toggle('btn-wide-on', state.smallSpace);
+      });
+      btnToggleGlow.addEventListener('click', function () {
+        state.showGlow = !state.showGlow;
+        btnToggleGlow.classList.toggle('btn-active', state.showGlow);
+      });
+      btnToggleSound.addEventListener('click', function () {
+        SoundFX.muted = !SoundFX.muted;
+        btnToggleSound.textContent = SoundFX.muted ? '🔇' : '🔊';
+      });
+      btnPause.addEventListener('click', function () { if (state.phase === 'playing') { state.phase = 'paused'; pauseOverlay.classList.remove('hidden'); } });
+      document.getElementById('btnResume').addEventListener('click', function () { if (state.phase === 'paused') { state.phase = 'playing'; pauseOverlay.classList.add('hidden'); } });
+      document.getElementById('btnRestart').addEventListener('click', function () { if (state.inputMode === 'camera' && state.cameraReady) startCalibThenPlay(); else beginPlaying(); });
+      document.getElementById('btnMenuFromPause').addEventListener('click', function () { state.phase = 'menu'; hudOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden'); btnPause.classList.add('hidden'); startOverlay.classList.remove('hidden'); });
+      document.getElementById('btnPlayAgain').addEventListener('click', function () { if (state.inputMode === 'camera' && state.cameraReady) startCalibThenPlay(); else beginPlaying(); });
+      btnNextLevel.addEventListener('click', function () { selectLevel(state.level + 1); if (state.inputMode === 'camera' && state.cameraReady) startCalibThenPlay(); else beginPlaying(); });
+      document.getElementById('btnBackMenu').addEventListener('click', function () { state.phase = 'menu'; resultOverlay.classList.add('hidden'); startOverlay.classList.remove('hidden'); });
+      btnSettings.addEventListener('click', function () { settingsModal.classList.remove('hidden'); });
+      btnCloseSettings.addEventListener('click', function () { settingsModal.classList.add('hidden'); });
+
+      sensitivitySlider.addEventListener('input', function () {
+        state.sensitivity = parseInt(sensitivitySlider.value, 10);
+        sensitivityValue.textContent = state.sensitivity === 1 ? 'Low' : (state.sensitivity === 3 ? 'High' : 'Med');
+      });
+      roundDurationSlider.addEventListener('input', function () {
+        state.roundDuration = parseInt(roundDurationSlider.value, 10);
+        roundDurationValue.textContent = state.roundDuration + 's';
+      });
+      cameraSelect.addEventListener('change', function () { if (state.cameraReady) startCamera(cameraSelect.value); });
+
+      // Touch / Tap / Swipe Controls
+      function demoMove(lane) { if (state.phase === 'playing') { state.avatar.lane = lane; state.avatar.targetX = lane === -1 ? 0.25 : (lane === 1 ? 0.75 : 0.5); } }
+      function demoDuck() { if (state.phase === 'playing') { state.avatar.ducking = true; state.avatar.duckTimer = 0.85; } }
+      function demoStrike(move, side) {
+        if (state.phase !== 'playing') return;
+        SoundFX.ensure();
+        if (move === 'punch') { state.avatar.punchSide = side; state.avatar.punchTimer = 0.22; }
+        else { state.avatar.kickSide = side; state.avatar.kickTimer = 0.22; }
+        if (state.boss && state.boss.activeSpot && state.boss.activeSpot.move === move) { hitBossSpot(); return; }
+        for (var i = 0; i < state.targets.length; i++) {
+          if (state.targets[i].side === side && (state.targets[i].move === move || !LEVELS[state.level].punchKick)) {
+            hitBlob(state.targets[i]); return;
+          }
+        }
+      }
+
+      document.getElementById('ctrlLeft').addEventListener('click', function () { demoMove(-1); });
+      document.getElementById('ctrlDuck').addEventListener('click', demoDuck);
+      document.getElementById('ctrlRight').addEventListener('click', function () { demoMove(1); });
+      document.getElementById('ctrlKickLeft').addEventListener('click', function () { demoStrike('kick', -1); });
+      document.getElementById('ctrlKickRight').addEventListener('click', function () { demoStrike('kick', 1); });
+      document.getElementById('ctrlPunchLeft').addEventListener('click', function () { demoStrike('punch', -1); });
+      document.getElementById('ctrlPunchRight').addEventListener('click', function () { demoStrike('punch', 1); });
+
+      var pStart = null;
+      canvas.addEventListener('pointerdown', function (e) {
+        if (state.phase !== 'playing') return;
+        SoundFX.ensure();
+        var rect = canvas.getBoundingClientRect();
+        var nx = (e.clientX - rect.left) / rect.width, ny = (e.clientY - rect.top) / rect.height;
+        pStart = { cx: e.clientX, cy: e.clientY, hit: false };
+        if (state.boss && state.boss.activeSpot && Math.hypot(nx - (state.boss.x + state.boss.activeSpot.ox), ny - (0.5 + state.boss.activeSpot.oy)) <= 0.13) {
+          pStart.hit = true; hitBossSpot(); return;
+        }
+        for (var s = state.snakes.length - 1; s >= 0; s--) {
+          var sn = state.snakes[s];
+          if (sn.nextIdx < sn.points.length && Math.hypot(nx - sn.points[sn.nextIdx].nx, ny - sn.points[sn.nextIdx].ny) <= 0.12) {
+            pStart.hit = true; advanceSnake(sn);
+            if (sn.nextIdx >= sn.points.length) state.snakes.splice(s, 1);
+            return;
+          }
+        }
+        for (var i = 0; i < state.targets.length; i++) {
+          if (Math.hypot(nx - state.targets[i].nx, ny - state.targets[i].ny) <= 0.14) {
+            pStart.hit = true; hitBlob(state.targets[i]); return;
+          }
+        }
+      });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!pStart || state.phase !== 'playing' || state.snakes.length === 0) return;
+        var rect = canvas.getBoundingClientRect();
+        var nx = (e.clientX - rect.left) / rect.width, ny = (e.clientY - rect.top) / rect.height;
+        for (var s = state.snakes.length - 1; s >= 0; s--) {
+          var sn = state.snakes[s];
+          if (sn.nextIdx < sn.points.length && Math.hypot(nx - sn.points[sn.nextIdx].nx, ny - sn.points[sn.nextIdx].ny) <= 0.12) {
+            pStart.hit = true; advanceSnake(sn);
+            if (sn.nextIdx >= sn.points.length) state.snakes.splice(s, 1);
+          }
+        }
+      });
+      canvas.addEventListener('pointerup', function (e) {
+        if (!pStart || pStart.hit || state.phase !== 'playing') { pStart = null; return; }
+        var dx = e.clientX - pStart.cx, dy = e.clientY - pStart.cy;
+        pStart = null;
+        if (Math.hypot(dx, dy) < 26) return;
+        if (Math.abs(dy) > Math.abs(dx) && dy > 26) demoDuck();
+        else if (dx < -26) demoMove(-1);
+        else if (dx > 26) demoMove(1);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('beforeunload', stopCamera);
+      resizeCanvas();
+      updateMenuBest();
+      rafId = requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
